@@ -93,3 +93,7 @@ Application data lives under `backend\data` by default:
 - `backend\data\temp\` — staged upload/import files that are removed after processing.
 
 Set `QUERYLAB_DATA_DIRECTORY` to relocate all QueryLab data.
+
+## Accounts, security, and deployment
+
+The app requires sign-in: visitors can use the instant demo workspace or create an account. All user data is isolated per account on the server. See [DEPLOYMENT.md](DEPLOYMENT.md) for production deployment, environment variables, backups, and operations.
