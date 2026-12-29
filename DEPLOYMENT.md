@@ -112,3 +112,9 @@ flyctl deploy --image <previous-image> -a scythe3d-querylab
 - Remaining risk: queries run in-process — acceptable for a portfolio
   workload; the authorizer blocks `ATTACH`/virtual-table escapes, but a
   dedicated worker would be needed for hostile multi-tenant SQL at scale.
+
+## Production hosting (serv00)
+
+This app is served in production from a shared serv00.com account (free tier, no payment method) at `https://<login>.serv00.net/querylab/`. All three Scythe3D apps run inside one gateway process that mounts this backend under `/querylab`; see the `serv00-gateway` bundle README for the full setup, updates, and backup procedure. Persistent data lives under `~/scythe3d/data/` on the serv00 account.
+
+The Docker/Fly.io instructions above remain valid alternative deployment paths.

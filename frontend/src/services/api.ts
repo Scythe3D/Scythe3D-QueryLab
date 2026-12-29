@@ -1,3 +1,5 @@
+const API_BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
+
 export class ApiError extends Error {
   status: number
   detail: unknown
@@ -10,7 +12,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetch(`${API_BASE}${path}`, {
     credentials: 'include',
     ...options,
     headers: {
@@ -83,7 +85,7 @@ export const api = {
   explain: (databaseId: string, sql: string) =>
     post<import('../types/api').ExplainResult>('/api/query/explain', { database_id: databaseId, sql }),
   exportCsvUrl: (databaseId: string, sql: string) =>
-    `/api/results/export.csv?database_id=${encodeURIComponent(databaseId)}&sql=${encodeURIComponent(sql)}`,
+    `${API_BASE}/api/results/export.csv?database_id=${encodeURIComponent(databaseId)}&sql=${encodeURIComponent(sql)}`,
   savedQueries: (search = '', databaseId?: string) => {
     const params = new URLSearchParams()
     if (search) params.set('search', search)
