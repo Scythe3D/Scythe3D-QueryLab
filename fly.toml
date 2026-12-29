@@ -1,0 +1,27 @@
+app = "scythe3d-querylab"
+primary_region = "ord"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  QUERYLAB_DATA_DIRECTORY = "/data"
+  QUERYLAB_FRONTEND_DIST = "/app/frontend_dist"
+  QUERYLAB_COOKIE_SECURE = "true"
+  QUERYLAB_CORS_ORIGINS = ""
+  QUERYLAB_BACKEND_HOST = "0.0.0.0"
+
+[[mounts]]
+  source = "querylab_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
