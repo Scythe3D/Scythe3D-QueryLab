@@ -1,22 +1,15 @@
 from __future__ import annotations
 
-import time
-from collections import defaultdict, deque
-
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app.api.deps import SESSION_COOKIE, get_current_user
+from app.api.deps import SESSION_COOKIE, check_rate_limit, get_current_user
 from app.core.config import Settings
 from app.core.errors import QueryLabError
 from app.db.metadata import MetadataStore
 from app.services import auth as auth_service
 
 router = APIRouter()
-
-_RATE_LIMIT = 10
-_RATE_WINDOW_SECONDS = 300
-_attempts: dict[str, deque[float]] = defaultdict(deque)
 
 
 class Credentials(BaseModel):
@@ -33,14 +26,9 @@ def _settings(request: Request) -> Settings:
 
 
 def _rate_limit(request: Request) -> None:
+    settings = _settings(request)
     ip = request.client.host if request.client else "unknown"
-    now = time.monotonic()
-    attempts = _attempts[ip]
-    while attempts and now - attempts[0] > _RATE_WINDOW_SECONDS:
-        attempts.popleft()
-    if len(attempts) >= _RATE_LIMIT:
-        raise HTTPException(status_code=429, detail="Too many attempts. Try again later.")
-    attempts.append(now)
+    check_rate_limit("auth", ip, settings.auth_rate_limit, settings.auth_rate_window_seconds)
 
 
 def _set_cookie(response: Response, token: str, settings: Settings) -> None:

@@ -12,9 +12,9 @@ from app.main import create_app
 
 def _app_client(tmp_path: Path, register: bool = True) -> TestClient:
     settings = Settings(data_directory=tmp_path / "data", query_timeout_seconds=2)
-    from app.api.routes import auth as auth_routes
+    from app.core import ratelimit
 
-    auth_routes._attempts.clear()
+    ratelimit.limiter.reset()
     test_client = TestClient(create_app(settings))
     if register:
         response = test_client.post(
@@ -51,9 +51,9 @@ def test_auth_flow_and_demo(tmp_path: Path) -> None:
 def test_users_cannot_access_each_others_databases_and_queries(tmp_path: Path) -> None:
     settings = Settings(data_directory=tmp_path / "data", query_timeout_seconds=2)
     app = create_app(settings)
-    from app.api.routes import auth as auth_routes
+    from app.core import ratelimit
 
-    auth_routes._attempts.clear()
+    ratelimit.limiter.reset()
 
     owner = TestClient(app)
     owner.post("/api/auth/register", json={"username": f"owner-{uuid4().hex[:8]}", "password": "test-password-123"})

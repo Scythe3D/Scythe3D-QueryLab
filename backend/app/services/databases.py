@@ -86,6 +86,8 @@ class DatabaseService:
             raise QueryLabError(400, f"Could not open this SQLite database: {error}") from error
 
     def create_database(self, name: str, source_path: str | None = None, owner_id: str | None = None) -> dict[str, Any]:
+        from app.services.quotas import check_database_quota
+
         clean_name = safe_name(name)
         database_id = new_id()
         target = self._path_for_id(database_id)
@@ -94,11 +96,17 @@ class DatabaseService:
                 source = Path(source_path).expanduser().resolve(strict=False)
                 if not source.is_file():
                     raise QueryLabError(404, "Source database file not found.")
-                if source.stat().st_size > 500 * 1024 * 1024:
-                    raise QueryLabError(413, "Imported SQLite files are limited to 500 MB.")
+                source_size = source.stat().st_size
+                if source_size > self.settings.max_import_size_bytes:
+                    raise QueryLabError(
+                        413,
+                        f"Imported SQLite files are limited to {self.settings.max_import_size_bytes:,} bytes.",
+                    )
+                check_database_quota(self.metadata, self.settings, owner_id, source_size)
                 self._validate_sqlite_file(source)
                 shutil.copy2(source, target)
             else:
+                check_database_quota(self.metadata, self.settings, owner_id)
                 connection = sqlite3.connect(target)
                 connection.execute("PRAGMA user_version=1")
                 connection.close()

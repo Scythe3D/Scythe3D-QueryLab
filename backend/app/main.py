@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from app.api.routes import auth, databases, exercises, health, queries
 from app.core.config import Settings, get_settings
 from app.core.errors import QueryLabError
+from app.core.middleware import RequestIDMiddleware, SecurityHeadersMiddleware
 from app.db.metadata import MetadataStore
 from app.services.databases import DatabaseService
 from app.services.executor import SqliteExecutor
@@ -47,8 +48,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Accept"],
+        allow_headers=["Content-Type", "Accept", "X-Request-ID"],
     )
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestIDMiddleware)
 
     @app.exception_handler(QueryLabError)
     async def querylab_error_handler(_: Request, error: QueryLabError):

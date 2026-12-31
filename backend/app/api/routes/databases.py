@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from app.api.deps import get_current_user
+from app.api.deps import check_rate_limit, get_current_user
 from app.core.errors import QueryLabError
 from app.db.metadata import new_id
 from app.services.executor import SqliteExecutor
@@ -54,6 +54,8 @@ def list_samples(request: Request, owner_id: str = Depends(_owner)) -> list[dict
 
 @router.post("/api/databases")
 def create_database(payload: DatabaseCreateRequest, request: Request, owner_id: str = Depends(_owner)) -> dict:
+    settings = _settings(request)
+    check_rate_limit("database", owner_id, settings.database_rate_limit_per_hour, 3600)
     return _databases(request).create_database(payload.name, owner_id=owner_id)
 
 
@@ -61,17 +63,18 @@ def create_database(payload: DatabaseCreateRequest, request: Request, owner_id: 
 async def import_database(request: Request, name: str, owner_id: str = Depends(_owner)) -> dict:
     settings = _settings(request)
     service = _databases(request)
+    check_rate_limit("database", owner_id, settings.database_rate_limit_per_hour, 3600)
     temp_dir = settings.data_directory / "temp"
     temp_dir.mkdir(parents=True, exist_ok=True)
     temp_path = temp_dir / f"{new_id()}.upload"
-    max_bytes = 500 * 1024 * 1024
+    max_bytes = settings.max_import_size_bytes
     size = 0
     try:
         with temp_path.open("wb") as output:
             async for chunk in request.stream():
                 size += len(chunk)
                 if size > max_bytes:
-                    raise QueryLabError(413, "Imported SQLite files are limited to 500 MB.")
+                    raise QueryLabError(413, f"Imported SQLite files are limited to {max_bytes:,} bytes.")
                 output.write(chunk)
         return service.create_database(name, str(temp_path), owner_id=owner_id)
     finally:
@@ -116,6 +119,8 @@ def backup(database_id: str, request: Request, owner_id: str = Depends(_owner)) 
 
 @router.post("/api/query")
 def execute_query(payload: ExecuteRequest, request: Request, owner_id: str = Depends(_owner)) -> dict:
+    settings = _settings(request)
+    check_rate_limit("query", owner_id, settings.query_rate_limit_per_hour, 3600)
     service = _databases(request)
     executor = _executor(request)
     record = service.get_record(payload.database_id, owner_id=owner_id)
@@ -126,7 +131,7 @@ def execute_query(payload: ExecuteRequest, request: Request, owner_id: str = Dep
             payload.sql,
             confirmed=payload.confirmed,
             read_only=record["kind"] != "user",
-            max_sql_chars=_settings(request).max_sql_chars,
+            max_sql_chars=settings.max_sql_chars,
         )
     except QueryLabError as error:
         status = "blocked" if isinstance(error.detail, dict) and error.detail.get("confirmation_required") else "error"
@@ -156,6 +161,8 @@ def execute_query(payload: ExecuteRequest, request: Request, owner_id: str = Dep
 
 @router.post("/api/query/explain")
 def explain_query(payload: ExecuteRequest, request: Request, owner_id: str = Depends(_owner)) -> dict:
+    settings = _settings(request)
+    check_rate_limit("query", owner_id, settings.query_rate_limit_per_hour, 3600)
     service = _databases(request)
     record = service.get_record(payload.database_id, owner_id=owner_id)
     path = service.get_path(payload.database_id, owner_id=owner_id)
@@ -165,20 +172,22 @@ def explain_query(payload: ExecuteRequest, request: Request, owner_id: str = Dep
         confirmed=False,
         explain=True,
         read_only=record["kind"] != "user",
-        max_sql_chars=_settings(request).max_sql_chars,
+        max_sql_chars=settings.max_sql_chars,
     )
     return {**result, "summary": _executor(request).plan_summary(result["rows"])}
 
 
 @router.get("/api/results/export.csv")
 def export_csv(request: Request, database_id: str, sql: str, owner_id: str = Depends(_owner)) -> Response:
+    settings = _settings(request)
+    check_rate_limit("query", owner_id, settings.query_rate_limit_per_hour, 3600)
     service = _databases(request)
     path = service.get_path(database_id, owner_id=owner_id)
     record = service.get_record(database_id, owner_id=owner_id)
     csv_text, result, truncated = _executor(request).export_csv(
         path,
         sql,
-        max_sql_chars=_settings(request).max_sql_chars,
+        max_sql_chars=settings.max_sql_chars,
         read_only=record["kind"] != "user",
     )
     request.app.state.metadata.record_history(

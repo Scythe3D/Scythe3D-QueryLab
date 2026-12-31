@@ -15,9 +15,9 @@ from app.main import create_app
 def client(tmp_path: Path):
     settings = Settings(data_directory=tmp_path / "data", query_timeout_seconds=2)
     app = create_app(settings)
-    from app.api.routes import auth as auth_routes
+    from app.core import ratelimit
 
-    auth_routes._attempts.clear()
+    ratelimit.limiter.reset()
     with TestClient(app) as test_client:
         registered = test_client.post(
             "/api/auth/register",

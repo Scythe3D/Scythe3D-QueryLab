@@ -21,6 +21,19 @@ class Settings(BaseSettings):
     cors_origins: str = "http://127.0.0.1:5175,http://localhost:5175"
     cookie_secure: bool = False
     session_ttl_days: int = 30
+    # Storage quotas (0 disables the corresponding limit)
+    max_databases_per_user: int = 25
+    max_user_storage_bytes: int = 500 * 1024 * 1024
+    max_total_storage_bytes: int = 2 * 1024 * 1024 * 1024
+    max_import_size_bytes: int = 500 * 1024 * 1024
+    tmp_max_age_hours: float = 24.0
+    backup_max_age_days: int = 30
+    max_backups_per_database: int = 10
+    # Rate limits (0 disables)
+    query_rate_limit_per_hour: int = 300
+    database_rate_limit_per_hour: int = 60
+    auth_rate_limit: int = 10
+    auth_rate_window_seconds: int = 300
 
 
 @lru_cache

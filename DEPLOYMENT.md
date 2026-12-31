@@ -49,6 +49,12 @@ See `.env.example`. Key production settings:
 | `QUERYLAB_QUERY_TIMEOUT_SECONDS` | Per-statement execution timeout |
 | `QUERYLAB_MAX_RESULT_ROWS` / `QUERYLAB_MAX_RESULT_BYTES` | Result caps |
 | `QUERYLAB_SESSION_TTL_DAYS` | Session lifetime (default 30) |
+| `QUERYLAB_MAX_DATABASES_PER_USER` / `QUERYLAB_MAX_USER_STORAGE_BYTES` / `QUERYLAB_MAX_TOTAL_STORAGE_BYTES` | Storage quotas (0 disables) |
+| `QUERYLAB_MAX_IMPORT_SIZE_BYTES` | Per-import file cap |
+| `QUERYLAB_QUERY_RATE_LIMIT_PER_HOUR` / `QUERYLAB_DATABASE_RATE_LIMIT_PER_HOUR` / `QUERYLAB_AUTH_RATE_LIMIT` | Rate limits (0 disables) |
+| `QUERYLAB_TMP_MAX_AGE_HOURS` / `QUERYLAB_BACKUP_MAX_AGE_DAYS` / `QUERYLAB_MAX_BACKUPS_PER_DATABASE` | Retention windows |
+
+Maintenance: `python -m app.maintenance --cleanup [--dry-run] [--json]` from `backend/` runs the same idempotent retention job used in tests — schedule it with a systemd timer or cron.
 
 No API keys or third-party secrets are required.
 
