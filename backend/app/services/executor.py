@@ -13,7 +13,9 @@ from app.core.errors import QueryLabError
 
 SQL_LEADING_COMMENTS = re.compile(r"\A(?:\s|--[^\n]*(?:\n|$)|/\*.*?\*/)*", re.DOTALL)
 TRANSACTION_PREFIX = re.compile(r"^(?:BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\b", re.IGNORECASE)
-BLOCKED_PREFIX = re.compile(r"^(?:ATTACH|DETACH|VACUUM|PRAGMA|LOAD)\b", re.IGNORECASE)
+# REINDEX is included because a bare `REINDEX` never invokes the SQLite
+# authorizer (unlike `REINDEX name`), so it would otherwise execute silently.
+BLOCKED_PREFIX = re.compile(r"^(?:ATTACH|DETACH|VACUUM|PRAGMA|LOAD|REINDEX)\b", re.IGNORECASE)
 EXPLAIN_PREFIX = re.compile(r"^EXPLAIN\b", re.IGNORECASE)
 
 WRITE_ACTIONS = {
@@ -69,7 +71,7 @@ def statement_text(sql: str, max_chars: int) -> str:
             "QueryLab manages transactions for each statement. BEGIN, COMMIT, ROLLBACK, and SAVEPOINT commands are disabled.",
         )
     if BLOCKED_PREFIX.match(statement):
-        raise QueryLabError(400, "ATTACH, DETACH, VACUUM, PRAGMA, and LOAD statements are disabled in QueryLab.")
+        raise QueryLabError(400, "ATTACH, DETACH, VACUUM, PRAGMA, LOAD, and REINDEX statements are disabled in QueryLab.")
     return statement.rstrip(";").strip()
 
 

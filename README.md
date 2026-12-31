@@ -122,7 +122,7 @@ scripts\test-e2e.bat         :: Playwright e2e
 - Database backups and temp uploads are bounded by retention settings; cleanup is idempotent, logged, and supports `--dry-run`
 - Request IDs correlate logs; `/api/health`, `/api/health/deep`, `/api/metrics` (Prometheus text) expose uptime/storage/request counters without user data; security headers on all responses
 - DDL requires explicit confirmation in the UI
-- Known sandbox limitation: bare `REINDEX` does not invoke the SQLite authorizer and can run without confirmation — it rebuilds indexes only and cannot alter logical data
+- `REINDEX` is blocked at the statement level because a bare `REINDEX` never invokes the SQLite authorizer (verified by adversarial tests)
 - Generic error responses; no internals exposed
 - All data is local SQLite files — no external services
 

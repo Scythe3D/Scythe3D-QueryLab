@@ -70,6 +70,12 @@ class TestBlockedStatements:
         "VACUUM INTO '/tmp/evil.db'",
         "LOAD_EXTENSION('evil')",
         "LOAD evil",
+        # Bare `REINDEX` never invokes the SQLite authorizer, so it is blocked
+        # at the statement level alongside the other unsafe prefixes.
+        "REINDEX",
+        "reindex",
+        "  -- sneaky\nREINDEX",
+        "REINDEX my_index",
     ])
     def test_blocked_prefixes(self, client, sql):
         database_id = create_db(client)
@@ -121,9 +127,6 @@ class TestWriteConfirmation:
         "DROP TABLE t",
         "ALTER TABLE t ADD COLUMN x INTEGER",
         "CREATE INDEX idx_v ON t(v)",
-        # NOTE: bare `REINDEX` does not invoke the SQLite authorizer and runs
-        # without confirmation. It only rebuilds indexes (no logical data
-        # change) — tracked as a known limitation, not a vulnerability.
     ])
     def test_writes_require_confirmation(self, client, sql):
         database_id = self._setup_table(client)
